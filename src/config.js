@@ -13,6 +13,12 @@ function check(where, ok, expected) {
   if (!ok) throw new BuildError(`${where} must be ${expected}`);
 }
 
+function checkKeys(where, object, known) {
+  for (const key of Object.keys(object)) {
+    if (!known.has(key)) throw new BuildError(`${where}${key} is not a known key, use one of: ${[...known].join(', ')}`);
+  }
+}
+
 function checkPattern(where, pattern) {
   const got = `, got ${JSON.stringify(pattern)}`;
   const checkGlob = (ok, expected) => check(where, ok, `a URL pattern ${expected}${got}`);
@@ -36,25 +42,25 @@ function checkPattern(where, pattern) {
 }
 
 function checkStyle(style, i) {
-  const where = `styles[${i}]`;
-  check(where, style && typeof style === 'object' && !Array.isArray(style), 'an object');
-  for (const key of Object.keys(style)) check(`${where}.${key}`, styleKeys.has(key), 'one of the known keys');
-  check(`${where}.source`, typeof style.source === 'string', 'a path');
-  if (style.name !== undefined) check(`${where}.name`, typeof style.name === 'string', 'a string');
-  if (style.enabled !== undefined) check(`${where}.enabled`, typeof style.enabled === 'boolean', 'a boolean');
+  check(`styles[${i}]`, style && typeof style === 'object' && !Array.isArray(style), 'an object');
+  const where = typeof style.name === 'string' ? `style "${style.name}": ` : `styles[${i}].`;
+  checkKeys(where, style, styleKeys);
+  check(`${where}source`, typeof style.source === 'string', 'a path');
+  if (style.name !== undefined) check(`${where}name`, typeof style.name === 'string', 'a string');
+  if (style.enabled !== undefined) check(`${where}enabled`, typeof style.enabled === 'boolean', 'a boolean');
   if (style.overrideSites !== undefined) {
-    check(`${where}.overrideSites`, typeof style.overrideSites === 'boolean', 'a boolean');
+    check(`${where}overrideSites`, typeof style.overrideSites === 'boolean', 'a boolean');
   }
   if (style.variables !== undefined) {
     const v = style.variables;
-    check(`${where}.variables`, v && typeof v === 'object' && !Array.isArray(v), 'an object');
+    check(`${where}variables`, v && typeof v === 'object' && !Array.isArray(v), 'an object');
   }
-  check(`${where}.overrideSites`, !style.overrideSites || style.inclusions?.length > 0, 'used with inclusions');
+  check(`${where}overrideSites`, !style.overrideSites || style.inclusions?.length > 0, 'used with inclusions');
   for (const key of ['inclusions', 'exclusions']) {
     const list = style[key];
     if (list !== undefined) {
-      check(`${where}.${key}`, Array.isArray(list) && list.every(p => typeof p === 'string'), 'a list of strings');
-      list.forEach((pattern, n) => checkPattern(`${where}.${key}[${n}]`, pattern));
+      check(`${where}${key}`, Array.isArray(list) && list.every(p => typeof p === 'string'), 'a list of strings');
+      list.forEach((pattern, n) => checkPattern(`${where}${key}[${n}]`, pattern));
     }
   }
 }
@@ -70,7 +76,7 @@ export function readConfig(file) {
   const resolve = p => path.resolve(dir, p);
 
   check('config', config && typeof config === 'object' && !Array.isArray(config), 'an object');
-  for (const key of Object.keys(config)) check(key, configKeys.has(key), 'one of the known keys');
+  checkKeys('', config, configKeys);
   const {styles = [], imports = {}} = config;
   check('styles', Array.isArray(styles), 'a list');
   styles.forEach(checkStyle);

@@ -125,7 +125,9 @@ const failures = {
   'overrideSites without inclusions': [{source: 'plain.user.css', overrideSites: true},
     'styles[0].overrideSites must be used with inclusions'],
   'missing source': [{source: 'nope.user.css'}, 'style "nope": cannot read'],
-  'unknown config key': [{source: 'plain.user.css', variable: {}}, 'styles[0].variable must be one of the known keys'],
+  'unknown config key': [{source: 'plain.user.css', variable: {}}, 'styles[0].variable is not a known key, use one of: name, source,'],
+  'a mistake in a named style': [{name: 'mine', source: 'plain.user.css', exclusions: ['example.org/*']},
+    'stylus-build: style "mine": exclusions[0] must be a URL pattern'],
 };
 
 for (const [name, [style, expected]] of Object.entries(failures)) {
@@ -176,7 +178,7 @@ test('reports every style that fails', {skip}, () => {
 });
 
 test('fails on an unknown top-level key', {skip}, () => {
-  assert.equal(failure([writeConfig({style: []})]), 'stylus-build: style must be one of the known keys\n');
+  assert.equal(failure([writeConfig({style: []})]), 'stylus-build: style is not a known key, use one of: styles, imports\n');
 });
 
 test('fails on an output it cannot write', {skip}, () => {

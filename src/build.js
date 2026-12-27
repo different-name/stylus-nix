@@ -118,7 +118,7 @@ function createBuilder(extension, imports) {
 
     let sections;
     try {
-      [sections] = await call('compileUsercss', sourceCode, metadata.preprocessor, metadata.vars, id, true);
+      [sections] = await call('compileUsercss', sourceCode, metadata.preprocessor, metadata.vars, id);
     } catch (e) {
       // a failed less build leaves stylus's compile queue rejected for the next style
       call = startWorker(extension, imports);

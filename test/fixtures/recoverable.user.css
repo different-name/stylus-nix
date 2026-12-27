@@ -1,0 +1,15 @@
+/* ==UserStyle==
+@name         Recoverable CSS
+@namespace    stylus-nix
+@version      1.0.0
+==/UserStyle== */
+
+@-moz-document domain("example.com") {
+  a {
+    color: red;
+    background: ;
+  }
+  b {
+    color: blue;
+  }
+}

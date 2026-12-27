@@ -105,6 +105,13 @@ for (const [name, [style, expected]] of Object.entries(failures)) {
   });
 }
 
+test('builds css that stylus installs despite a syntax error', {skip}, () => {
+  const s = build([writeConfig({styles: [{source: fixture('recoverable.user.css')}]})]);
+  const code = s['style-1'].sections.map(section => section.code).join('');
+  assert.match(code, /color: red/);
+  assert.match(code, /color: blue/);
+});
+
 test('a missing import does not affect the styles after it', {skip}, () => {
   const source = fixture('fixture.user.less');
   const config = writeConfig({styles: [{name: 'one', source}, {name: 'two', source}]});

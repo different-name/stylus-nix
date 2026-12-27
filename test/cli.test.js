@@ -65,6 +65,7 @@ test('storage from a config file', {skip}, () => {
     && s.code.includes('bold')));
 
   assert.ok(s['style-3'].sections.some(s => s.domains?.[0] === 'example.com' && s.code.includes('color: #00ff00;')));
+  assert.equal(s['style-4'].usercssData.vars.gap.value, 8);
   assert.ok(s['style-4'].sections.some(s => s.code.includes('color: #00f;') && s.code.includes('margin: 8px;')));
 
   assert.equal(new Set(Object.values(s).map(style => style._id).filter(Boolean)).size, 4);
@@ -96,6 +97,11 @@ const failures = {
   'less syntax error': [{source: 'broken.user.less'}, 'style "broken": Unrecognised input. Possibly missing something (line'],
   'relative import': [{source: 'relative-import.user.less'}, '@import of lib.less must be a full URL\n'],
   'inherited variable name': [{source: 'plain.user.css', variables: {toString: 'x'}}, 'unknown variable "toString"'],
+  'value below the minimum': [{source: 'fixture.user.styl', variables: {gap: -2}}, 'variable "gap" must be between 0 and 16'],
+  'value above the maximum': [{source: 'fixture.user.styl', variables: {gap: 18}}, 'variable "gap" must be between 0 and 16'],
+  'checkbox given a string': [{source: 'plain.user.css', variables: {rounded: 'yes'}},
+    'variable "rounded" must be a boolean, got "yes"'],
+  'range given a string': [{source: 'fixture.user.styl', variables: {gap: '8'}}, 'variable "gap" must be a number, got "8"'],
   'infinite number': [{source: 'number.user.css', variables: {size: 'INFINITY'}}, 'variable "size" must be a number'],
   'empty pattern': [{source: 'plain.user.css', exclusions: ['']}, 'styles[0].exclusions[0] must be a URL pattern'],
   'pattern without a scheme': [{source: 'plain.user.css', exclusions: ['example.org/*']},
@@ -137,6 +143,12 @@ test('a byte order mark and CRLF line endings do not change a style', {skip}, ()
     build([writeConfig({styles: [{source: windows}]})]),
     build([writeConfig({styles: [{source}]})]),
   );
+});
+
+test('fails on two styles with the same name and namespace', {skip}, () => {
+  const source = fixture('plain.user.css');
+  const config = writeConfig({styles: [{name: 'one', source}, {name: 'two', source}]});
+  assert.equal(failure([config]), 'stylus-build: style "two": has the same @name and @namespace as "one"\n');
 });
 
 test('reports every style that fails', {skip}, () => {

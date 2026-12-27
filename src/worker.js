@@ -1,6 +1,8 @@
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 
+export const workerDir = 'moz-extension://stylus/js/';
+
 export function startWorker(extension, imports) {
   const ctx = vm.createContext({
     console,
@@ -13,7 +15,7 @@ export function startWorker(extension, imports) {
     TextDecoder,
     URL,
     crypto,
-    location: new URL('moz-extension://stylus/js/worker.js'),
+    location: new URL('worker.js', workerDir),
     navigator: {},
     close() {},
   });

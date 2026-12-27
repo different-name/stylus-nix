@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {BuildError} from './errors.js';
-import {startWorker} from './worker.js';
+import {startWorker, workerDir} from './worker.js';
 
 function fail(name, message) {
   throw new BuildError(`style "${name}": ${message}`);
@@ -36,9 +36,10 @@ function createBuilder(extension, imports) {
 
   function compileErrorMessage(e) {
     const missing = /'(.+)' wasn't found/.exec(e.message)?.[1];
+    if (missing?.startsWith(workerDir)) return `@import of ${missing.slice(workerDir.length)} must be a full URL`;
     if (missing) return `@import of ${missing} has no file in imports`;
     if (e.code) return metaErrorMessage(e);
-    return e.line != null && e.type ? `${e.message} (line ${e.line}, column ${e.column + 1})` : e.message;
+    return e.line != null && e.column != null && e.type ? `${e.message} (line ${e.line}, column ${e.column + 1})` : e.message;
   }
 
   async function parseDefault(type, text) {

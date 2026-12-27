@@ -169,3 +169,19 @@ test('fails on a file that is not an extension', () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /is not a zip archive/);
 });
+
+test('fails on a damaged extension', {skip}, () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stylus-build-'));
+  const xpi = readFileSync(extension);
+  const directory = Buffer.from(xpi);
+  directory.writeUInt32LE(0xfffffff0, directory.lastIndexOf(Buffer.from('PK\x05\x06')) + 16);
+  const worker = Buffer.from(xpi);
+  worker.fill(0xff, worker.indexOf('js/worker.js') + 200, worker.indexOf('js/worker.js') + 400);
+  for (const [name, data] of Object.entries({directory, worker})) {
+    const file = path.join(dir, `${name}.xpi`);
+    writeFileSync(file, data);
+    const stderr = failure(['-e', file, fixture('config.json')]);
+    assert.ok(stderr.includes(` the Stylus extension ${file}: `), stderr);
+    assert.equal(stderr.trim().split('\n').length, 1, stderr);
+  }
+});

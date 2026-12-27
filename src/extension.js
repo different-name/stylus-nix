@@ -2,13 +2,7 @@ import {readFileSync} from 'node:fs';
 import {inflateRawSync} from 'node:zlib';
 import {BuildError} from './errors.js';
 
-export function openExtension(file) {
-  let buf;
-  try {
-    buf = readFileSync(file);
-  } catch (e) {
-    throw new BuildError(`cannot read the Stylus extension ${file}: ${e.code ?? e.message}`);
-  }
+function readEntries(file, buf) {
   let eocd = buf.length - 22;
   while (eocd >= 0 && buf.readUInt32LE(eocd) !== 0x06054b50) eocd--;
   if (eocd < 0) throw new BuildError(`${file} is not a zip archive`);
@@ -25,17 +19,37 @@ export function openExtension(file) {
     });
     at += 46 + nameLength + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
   }
+  return entries;
+}
+
+function readEntry(file, buf, name, entry) {
+  const start = entry.local + 30 + buf.readUInt16LE(entry.local + 26) + buf.readUInt16LE(entry.local + 28);
+  const data = buf.subarray(start, start + entry.size);
+  if (entry.method === 0) return data.toString('utf8');
+  if (entry.method === 8) return inflateRawSync(data).toString('utf8');
+  throw new BuildError(`${file}: ${name} uses unsupported compression method ${entry.method}`);
+}
+
+export function openExtension(file) {
+  function attempt(fn) {
+    try {
+      return fn();
+    } catch (e) {
+      if (e instanceof BuildError) throw e;
+      throw new BuildError(`cannot read the Stylus extension ${file}: ${e.code ?? e.message}`);
+    }
+  }
+
+  const buf = attempt(() => readFileSync(file));
+  const entries = attempt(() => readEntries(file, buf));
   if (!entries.has('js/worker.js')) throw new BuildError(`${file} is not a Stylus extension (no js/worker.js)`);
 
   return {
+    file,
     read(name) {
       const entry = entries.get(name);
       if (!entry) throw new BuildError(`the Stylus extension has no ${name}`);
-      const start = entry.local + 30 + buf.readUInt16LE(entry.local + 26) + buf.readUInt16LE(entry.local + 28);
-      const data = buf.subarray(start, start + entry.size);
-      if (entry.method === 0) return data.toString('utf8');
-      if (entry.method === 8) return inflateRawSync(data).toString('utf8');
-      throw new BuildError(`${file}: ${name} uses unsupported compression method ${entry.method}`);
+      return attempt(() => readEntry(file, buf, name, entry));
     },
   };
 }

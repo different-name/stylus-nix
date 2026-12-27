@@ -1,5 +1,6 @@
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {BuildError} from './errors.js';
 
 export const workerDir = 'moz-extension://stylus/js/';
 
@@ -42,7 +43,12 @@ export function startWorker(extension, imports) {
       queueMicrotask(() => this.onreadystatechange?.());
     }
   };
-  ctx.importScripts('worker.js');
+  try {
+    ctx.importScripts('worker.js');
+  } catch (e) {
+    if (e instanceof BuildError) throw e;
+    throw new BuildError(`cannot run the Stylus extension ${extension.file}: ${e.message}`);
+  }
 
   let lastId = 0;
   const pending = new Map();

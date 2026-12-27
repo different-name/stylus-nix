@@ -97,6 +97,13 @@ const failures = {
   'relative import': [{source: 'relative-import.user.less'}, '@import of lib.less must be a full URL\n'],
   'inherited variable name': [{source: 'plain.user.css', variables: {toString: 'x'}}, 'unknown variable "toString"'],
   'infinite number': [{source: 'number.user.css', variables: {size: 'INFINITY'}}, 'variable "size" must be a number'],
+  'empty pattern': [{source: 'plain.user.css', exclusions: ['']}, 'styles[0].exclusions[0] must be a URL pattern'],
+  'pattern without a scheme': [{source: 'plain.user.css', exclusions: ['example.org/*']},
+    'styles[0].exclusions[0] must be a URL pattern such as "*://example.org/*", got "example.org/*"'],
+  'invalid regexp pattern': [{source: 'plain.user.css', inclusions: ['*://example.org/*', '/(/']},
+    'styles[0].inclusions[1] must be a valid regular expression, got "/(/"'],
+  'overrideSites without inclusions': [{source: 'plain.user.css', overrideSites: true},
+    'styles[0].overrideSites must be used with inclusions'],
   'missing source': [{source: 'nope.user.css'}, 'style "nope": cannot read'],
   'unknown config key': [{source: 'plain.user.css', variable: {}}, 'styles[0].variable must be one of the known keys'],
 };

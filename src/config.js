@@ -13,6 +13,20 @@ function check(where, ok, expected) {
   if (!ok) throw new BuildError(`${where} must be ${expected}`);
 }
 
+function checkPattern(where, pattern) {
+  const got = `, got ${JSON.stringify(pattern)}`;
+  const regexp = /^\/(.+?)\/([simguy]*)\s*$/.exec(pattern);
+  if (!regexp) {
+    check(where, /^([\w-]*\*|[\w-]+:)/.test(pattern), `a URL pattern such as "*://example.org/*"${got}`);
+    return;
+  }
+  try {
+    new RegExp(regexp[1], regexp[2]);
+  } catch {
+    check(where, false, `a valid regular expression${got}`);
+  }
+}
+
 function checkStyle(style, i) {
   const where = `styles[${i}]`;
   check(where, style && typeof style === 'object' && !Array.isArray(style), 'an object');
@@ -27,10 +41,12 @@ function checkStyle(style, i) {
     const v = style.variables;
     check(`${where}.variables`, v && typeof v === 'object' && !Array.isArray(v), 'an object');
   }
+  check(`${where}.overrideSites`, !style.overrideSites || style.inclusions?.length > 0, 'used with inclusions');
   for (const key of ['inclusions', 'exclusions']) {
     const list = style[key];
     if (list !== undefined) {
       check(`${where}.${key}`, Array.isArray(list) && list.every(p => typeof p === 'string'), 'a list of strings');
+      list.forEach((pattern, n) => checkPattern(`${where}.${key}[${n}]`, pattern));
     }
   }
 }

@@ -106,6 +106,18 @@ const failures = {
   'empty pattern': [{source: 'plain.user.css', exclusions: ['']}, 'styles[0].exclusions[0] must be a URL pattern'],
   'pattern without a scheme': [{source: 'plain.user.css', exclusions: ['example.org/*']},
     'styles[0].exclusions[0] must be a URL pattern such as "*://example.org/*", got "example.org/*"'],
+  'pattern without a path': [{source: 'plain.user.css', exclusions: ['*://example.org']},
+    'styles[0].exclusions[0] must be a URL pattern such as "*://example.org/*", got "*://example.org"'],
+  'subdomain pattern without a path': [{source: 'plain.user.css', exclusions: ['*://*.example.org']},
+    'styles[0].exclusions[0] must be a URL pattern such as'],
+  'pattern with a port and no scheme': [{source: 'plain.user.css', exclusions: ['localhost:3000/*']},
+    'styles[0].exclusions[0] must be a URL pattern such as'],
+  'pattern with a capital in the host': [{source: 'plain.user.css', exclusions: ['*://Example.org/*']},
+    'styles[0].exclusions[0] must be a URL pattern with a lowercase host, got "*://Example.org/*"'],
+  'pattern with a query': [{source: 'plain.user.css', exclusions: ['*://example.org/search?q=*']},
+    'styles[0].exclusions[0] must be a URL pattern without a query or fragment, got'],
+  'pattern with a double wildcard': [{source: 'plain.user.css', exclusions: ['*://example.org/**']},
+    'styles[0].exclusions[0] must be a URL pattern without "**" or spaces, got'],
   'invalid regexp pattern': [{source: 'plain.user.css', inclusions: ['*://example.org/*', '/(/']},
     'styles[0].inclusions[1] must be a valid regular expression, got "/(/"'],
   'overrideSites without inclusions': [{source: 'plain.user.css', overrideSites: true},
@@ -180,6 +192,15 @@ test('fails on a file that is not an extension', () => {
   const result = run(['-e', fixture('lib.less'), fixture('config.json')]);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /is not a zip archive/);
+});
+
+test('accepts patterns that can match', {skip}, () => {
+  const exclusions = [
+    '*', '*example.org*', '*://*/*', '*://*.example.org/Path/*', '*://example.org*', 'http*://example.org/',
+    'http://localhost:3000/*', 'https://example.*/a', 'https:*example.org/', '*://example.*org*x', 'file:///home/*', 'about:blank', '/example\\.(org|com)/i',
+  ];
+  const s = build([writeConfig({styles: [{source: fixture('plain.user.css'), exclusions}]})]);
+  assert.deepEqual(s['style-1'].exclusions, exclusions);
 });
 
 test('fails on a damaged extension', {skip}, () => {

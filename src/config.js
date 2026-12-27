@@ -15,9 +15,17 @@ function check(where, ok, expected) {
 
 function checkPattern(where, pattern) {
   const got = `, got ${JSON.stringify(pattern)}`;
+  const checkGlob = (ok, expected) => check(where, ok, `a URL pattern ${expected}${got}`);
   const regexp = /^\/(.+?)\/([simguy]*)\s*$/.exec(pattern);
   if (!regexp) {
-    check(where, /^([\w-]*\*|[\w-]+:)/.test(pattern), `a URL pattern such as "*://example.org/*"${got}`);
+    const [, host, slash] = /:\/\/([^/]*)(\/?)/.exec(pattern) ?? [];
+    checkGlob(
+      /^([\w-]*\*|[\w-]+:\/{0,2}\*|[\w-]+:\/\/|(about|blob|data):)/.test(pattern) && (slash || !/^(\*\.)?[^*]+$/.test(host ?? '')),
+      'such as "*://example.org/*"',
+    );
+    checkGlob(!/[?#]/.test(pattern), 'without a query or fragment');
+    checkGlob(!/\*\*|\s/.test(pattern), 'without "**" or spaces');
+    checkGlob(!/^[^*]*[A-Z]/.test(host), 'with a lowercase host');
     return;
   }
   try {

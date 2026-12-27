@@ -49,7 +49,7 @@ stdenvNoCC.mkDerivation {
 
   meta = {
     description = "Compile usercss styles into a Firefox storage.js for Stylus, using Stylus's own compiler";
-    homepage = "https://github.com/different-name/stylus-build";
+    homepage = "https://github.com/different-name/stylus-nix";
     license = lib.licenses.gpl3Plus;
     mainProgram = "stylus-build";
     platforms = lib.platforms.all;

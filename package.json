@@ -15,6 +15,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/different-name/stylus-build.git"
+    "url": "git+https://github.com/different-name/stylus-nix.git"
   }
 }

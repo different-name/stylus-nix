@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {crc32} from 'node:zlib';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cli = path.join(here, '..', 'src', 'cli.js');
@@ -214,13 +215,37 @@ test('fails on a damaged extension', {skip}, () => {
   const xpi = readFileSync(extension);
   const directory = Buffer.from(xpi);
   directory.writeUInt32LE(0xfffffff0, directory.lastIndexOf(Buffer.from('PK\x05\x06')) + 16);
+  const messages = Buffer.from(xpi);
+  messages[messages.indexOf('_locales/en/messages.json') + 200] ^= 1;
   const worker = Buffer.from(xpi);
   worker.fill(0xff, worker.indexOf('js/worker.js') + 200, worker.indexOf('js/worker.js') + 400);
-  for (const [name, data] of Object.entries({directory, worker})) {
+  for (const [name, data] of Object.entries({directory, messages, worker})) {
     const file = path.join(dir, `${name}.xpi`);
     writeFileSync(file, data);
     const stderr = failure(['-e', file, fixture('config.json')]);
     assert.ok(stderr.includes(` the Stylus extension ${file}: `), stderr);
     assert.equal(stderr.trim().split('\n').length, 1, stderr);
   }
+});
+
+test('fails on an extension with a worker that is not from stylus', () => {
+  const name = Buffer.from('js/worker.js');
+  const data = Buffer.from('self.x = 1;');
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(name.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt32LE(crc32(data), 16);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt16LE(name.length, 28);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(local.length + name.length + data.length, 16);
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'stylus-build-')), 'other.xpi');
+  writeFileSync(file, Buffer.concat([local, name, data, central, name, end]));
+  const stderr = failure(['-e', file, fixture('config.json')]);
+  assert.ok(stderr.startsWith(`stylus-build: cannot run the Stylus extension ${file}: `), stderr);
+  assert.equal(stderr.trim().split('\n').length, 1, stderr);
 });

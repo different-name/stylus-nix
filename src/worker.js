@@ -2,8 +2,6 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {BuildError} from './errors.js';
 
-export const workerDir = 'moz-extension://stylus/js/';
-
 export function startWorker(extension, imports) {
   const ctx = vm.createContext({
     console,
@@ -16,7 +14,7 @@ export function startWorker(extension, imports) {
     TextDecoder,
     URL,
     crypto,
-    location: new URL('worker.js', workerDir),
+    location: new URL('moz-extension://stylus/js/worker.js'),
     navigator: {},
     close() {},
   });
@@ -43,12 +41,6 @@ export function startWorker(extension, imports) {
       queueMicrotask(() => this.onreadystatechange?.());
     }
   };
-  try {
-    ctx.importScripts('worker.js');
-  } catch (e) {
-    if (e instanceof BuildError) throw e;
-    throw new BuildError(`cannot run the Stylus extension ${extension.file}: ${e.message}`);
-  }
 
   let lastId = 0;
   const pending = new Map();
@@ -60,7 +52,13 @@ export function startWorker(extension, imports) {
       else resolve(structuredClone(res));
     },
   };
-  ctx.onmessage({data: {}, ports: [port]});
+  try {
+    ctx.importScripts('worker.js');
+    ctx.onmessage({data: {}, ports: [port]});
+  } catch (e) {
+    if (e instanceof BuildError) throw e;
+    throw new BuildError(`cannot run the Stylus extension ${extension.file}: ${e.message}`);
+  }
 
   // stylus mutates what it is sent, relying on the copy a real worker port makes
   return (...args) => new Promise((resolve, reject) => {

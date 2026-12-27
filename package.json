@@ -1,0 +1,20 @@
+{
+  "name": "stylus-build",
+  "version": "0.1.0",
+  "description": "Compile usercss styles into a Firefox storage.js for Stylus, using Stylus's own compiler",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "bin": {
+    "stylus-build": "src/cli.js"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/different-name/stylus-build.git"
+  }
+}

@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const cli = path.join(here, '..', 'src', 'cli.js');
+const fixture = name => path.join(here, 'fixtures', name);
+const extension = process.env.STYLUS_BUILD_EXTENSION;
+const skip = !extension && 'set STYLUS_BUILD_EXTENSION to a Stylus .xpi';
+
+function run(args, env = {}) {
+  const {status, stdout, stderr} = spawnSync(process.execPath, [cli, ...args], {
+    encoding: 'utf8',
+    env: {...process.env, ...env},
+  });
+  return {status, stdout, stderr};
+}
+
+function build(args) {
+  const result = run(args);
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
+function failure(args) {
+  const result = run(args);
+  assert.equal(result.status, 1, result.stdout);
+  return result.stderr;
+}
+
+function writeConfig(config) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stylus-build-'));
+  const file = path.join(dir, 'config.json');
+  writeFileSync(file, JSON.stringify(config));
+  return file;
+}
+
+test('storage from a config file', {skip}, () => {
+  const s = build([fixture('config.json')]);
+  assert.deepEqual(Object.keys(s), ['dbInChromeStorage', 'style-1', 'style-2', 'style-3', 'style-4']);
+  assert.equal(s.dbInChromeStorage, true);
+
+  const plain = s['style-1'];
+  assert.equal(plain.name, 'Plain Fixture');
+  assert.equal(plain.enabled, true);
+  assert.equal(plain.url, 'https://example.org/plain');
+  assert.deepEqual(plain.exclusions, ['*://example.org/private/*']);
+  assert.equal(plain.usercssData.vars.accent.value, '#00ff00');
+  assert.equal(plain.usercssData.vars.rounded.value, '0');
+  assert.ok(plain.sections.some(s => s.domains?.[0] === 'example.org' && s.code.includes('--accent: #00ff00')));
+
+  const less = s['style-2'];
+  assert.equal(less.enabled, false);
+  assert.equal(less.overridden, true);
+  assert.deepEqual(less.inclusions, ['https://mirror.example.com/*']);
+  assert.equal(less.usercssData.vars.flavor.value, 'dark');
+  assert.ok(less.sections.some(s =>
+    s.domains?.[0] === 'example.com'
+    && s.urlPrefixes?.[0] === 'https://example.net/docs/'
+    && s.code.includes('#eeeeee')
+    && s.code.includes('bold')));
+
+  assert.ok(s['style-3'].sections.some(s => s.domains?.[0] === 'example.com' && s.code.includes('color: #00ff00;')));
+  assert.ok(s['style-4'].sections.some(s => s.code.includes('color: #00f;') && s.code.includes('margin: 8px;')));
+
+  assert.equal(new Set(Object.values(s).map(style => style._id).filter(Boolean)).size, 4);
+});
+
+test('the same style gets the same _id on every build', {skip}, () => {
+  const a = build([fixture('config.json')]);
+  const b = build([fixture('config.json')]);
+  assert.equal(a['style-1']._id, b['style-1']._id);
+});
+
+test('--output writes the file', {skip}, () => {
+  const out = path.join(mkdtempSync(path.join(tmpdir(), 'stylus-build-')), 'storage.js');
+  const result = run(['-o', out, fixture('config.json')]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.equal(JSON.parse(readFileSync(out, 'utf8'))['style-1'].name, 'Plain Fixture');
+});
+
+const failures = {
+  'unknown variable': [{source: 'plain.user.css', variables: {missing: 'x'}}, 'unknown variable "missing"'],
+  'invalid select': [{source: 'fixture.user.less', variables: {flavor: 'purple'}},
+    'variable "flavor" must be one of "light", "dark", got "purple"'],
+  'invalid color': [{source: 'uso.user.css', variables: {link: 'notacolor'}},
+    'variable "link" must be a color, got "notacolor"'],
+  'invalid step': [{source: 'fixture.user.styl', variables: {gap: 7}}, 'variable "gap" must be a multiple of 2, got 7'],
+  'missing import': [{source: 'fixture.user.less'}, '@import of https://lib.example.org/lib.less has no file in imports'],
+  'missing metadata': [{source: 'no-version.user.css'}, 'style "no-version": Missing mandatory metadata: version'],
+  'less syntax error': [{source: 'broken.user.less'}, 'style "broken": Unrecognised input. Possibly missing something (line'],
+  'missing source': [{source: 'nope.user.css'}, 'style "nope": cannot read'],
+  'unknown config key': [{source: 'plain.user.css', variable: {}}, 'styles[0].variable must be one of the known keys'],
+};
+
+for (const [name, [style, expected]] of Object.entries(failures)) {
+  test(`fails on ${name}`, {skip}, () => {
+    const config = writeConfig({styles: [{...style, source: fixture(style.source)}]});
+    assert.ok(failure([config]).includes(expected));
+  });
+}
+
+test('fails without an extension', () => {
+  const result = run([fixture('config.json')], {STYLUS_BUILD_EXTENSION: ''});
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /no Stylus extension given/);
+});
+
+test('fails on a file that is not an extension', () => {
+  const result = run(['-e', fixture('lib.less'), fixture('config.json')]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /is not a zip archive/);
+});

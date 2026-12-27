@@ -1,0 +1,14 @@
+/* ==UserStyle==
+@name         Plain Fixture
+@namespace    stylus-nix
+@version      1.0.0
+@homepageURL  https://example.org/plain
+@var color    accent "Accent" #ff0000
+@var checkbox rounded "Rounded" 1
+==/UserStyle== */
+
+@-moz-document domain("example.org") {
+  a {
+    color: var(--accent);
+  }
+}

@@ -1,0 +1,17 @@
+/* ==UserStyle==
+@name         Less Fixture
+@namespace    stylus-nix
+@version      1.0.0
+@preprocessor less
+@var select   flavor "Flavor" ["light:Light*", "dark:Dark"]
+@var checkbox bold "Bold" 0
+==/UserStyle== */
+
+@import "https://lib.example.org/lib.less";
+
+@-moz-document domain("example.com"), url-prefix("https://example.net/docs/") {
+  body {
+    color: if((@flavor = dark), @dark-text, @light-text);
+    font-weight: if((@bold = 1), bold, normal);
+  }
+}

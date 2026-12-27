@@ -1,0 +1,62 @@
+import {readFileSync} from 'node:fs';
+import path from 'node:path';
+import {BuildError} from './errors.js';
+
+const styleKeys = new Set(['name', 'source', 'enabled', 'variables', 'inclusions', 'exclusions', 'overrideSites']);
+
+function styleName(source) {
+  return path.basename(source).replace(/(\.user)?\.(css|less|styl)$/, '');
+}
+
+function check(where, ok, expected) {
+  if (!ok) throw new BuildError(`${where} must be ${expected}`);
+}
+
+function checkStyle(style, i) {
+  const where = `styles[${i}]`;
+  check(where, style && typeof style === 'object' && !Array.isArray(style), 'an object');
+  for (const key of Object.keys(style)) check(`${where}.${key}`, styleKeys.has(key), 'one of the known keys');
+  check(`${where}.source`, typeof style.source === 'string', 'a path');
+  if (style.name !== undefined) check(`${where}.name`, typeof style.name === 'string', 'a string');
+  if (style.enabled !== undefined) check(`${where}.enabled`, typeof style.enabled === 'boolean', 'a boolean');
+  if (style.overrideSites !== undefined) {
+    check(`${where}.overrideSites`, typeof style.overrideSites === 'boolean', 'a boolean');
+  }
+  if (style.variables !== undefined) {
+    const v = style.variables;
+    check(`${where}.variables`, v && typeof v === 'object' && !Array.isArray(v), 'an object');
+  }
+  for (const key of ['inclusions', 'exclusions']) {
+    const list = style[key];
+    if (list !== undefined) {
+      check(`${where}.${key}`, Array.isArray(list) && list.every(p => typeof p === 'string'), 'a list of strings');
+    }
+  }
+}
+
+export function readConfig(file) {
+  let config;
+  try {
+    config = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new BuildError(`cannot read config ${file}: ${e.code ?? e.message}`);
+  }
+  const dir = path.dirname(file);
+  const resolve = p => path.resolve(dir, p);
+
+  check('config', config && typeof config === 'object' && !Array.isArray(config), 'an object');
+  const {styles = [], imports = {}} = config;
+  check('styles', Array.isArray(styles), 'a list');
+  styles.forEach(checkStyle);
+  check('imports', imports && typeof imports === 'object' && !Array.isArray(imports), 'an object');
+  for (const [url, p] of Object.entries(imports)) check(`imports["${url}"]`, typeof p === 'string', 'a path');
+
+  return {
+    styles: styles.map(style => ({
+      ...style,
+      name: style.name ?? styleName(style.source),
+      source: resolve(style.source),
+    })),
+    imports: Object.fromEntries(Object.entries(imports).map(([url, p]) => [url, resolve(p)])),
+  };
+}

@@ -1,0 +1,31 @@
+{
+  "styles": [
+    {
+      "name": "plain",
+      "source": "plain.user.css",
+      "variables": { "accent": "#00ff00", "rounded": false },
+      "exclusions": ["*://example.org/private/*"]
+    },
+    {
+      "name": "less",
+      "source": "fixture.user.less",
+      "enabled": false,
+      "variables": { "flavor": "dark", "bold": true },
+      "inclusions": ["https://mirror.example.com/*"],
+      "overrideSites": true
+    },
+    {
+      "name": "uso",
+      "source": "uso.user.css",
+      "variables": { "link": "#00ff00" }
+    },
+    {
+      "name": "styl",
+      "source": "fixture.user.styl",
+      "variables": { "link": "rgb(0, 0, 255)", "gap": 8 }
+    }
+  ],
+  "imports": {
+    "https://lib.example.org/lib.less": "lib.less"
+  }
+}

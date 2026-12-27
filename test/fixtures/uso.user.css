@@ -1,0 +1,13 @@
+/* ==UserStyle==
+@name         USO Fixture
+@namespace    stylus-nix
+@version      1.0.0
+@preprocessor uso
+@var color    link "Link" #ff0000
+==/UserStyle== */
+
+@-moz-document domain("example.com") {
+  a {
+    color: /*[[link]]*/;
+  }
+}

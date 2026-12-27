@@ -7,8 +7,8 @@
 }:
 let
   stylus = fetchurl {
-    url = "https://addons.mozilla.org/firefox/downloads/file/5142667/styl_us-2.4.17.xpi";
-    hash = "sha256-bqIPhqIBXj56Y54tuxO8DWNGH9/bgNcTjD+OiSTk+xw=";
+    url = "https://addons.mozilla.org/firefox/downloads/file/5439920/styl_us-2.4.20.xpi";
+    hash = "sha256-HNiO3kdc5UDNi7vqAn4agrAzhNTXYfjQP0ezPQzvYy8=";
   };
 in
 stdenvNoCC.mkDerivation {

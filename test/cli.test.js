@@ -126,6 +126,11 @@ test('fails on an unknown top-level key', {skip}, () => {
   assert.equal(failure([writeConfig({style: []})]), 'stylus-build: style must be one of the known keys\n');
 });
 
+test('fails on an output it cannot write', {skip}, () => {
+  const out = path.join(mkdtempSync(path.join(tmpdir(), 'stylus-build-')), 'missing', 'storage.js');
+  assert.equal(failure(['-o', out, fixture('config.json')]), `stylus-build: cannot write ${out}: ENOENT\n`);
+});
+
 test('fails without an extension', () => {
   const result = run([fixture('config.json')], {STYLUS_BUILD_EXTENSION: ''});
   assert.equal(result.status, 2);

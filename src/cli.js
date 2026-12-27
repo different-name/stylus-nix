@@ -18,6 +18,14 @@ Options:
   -v, --version          show the version
 `;
 
+function writeOutput(file, json) {
+  try {
+    writeFileSync(file, json);
+  } catch (e) {
+    throw new BuildError(`cannot write ${file}: ${e.code ?? e.message}`);
+  }
+}
+
 async function main(argv) {
   let args;
   try {
@@ -58,7 +66,7 @@ async function main(argv) {
   try {
     const storage = await build({extension: openExtension(extension), ...readConfig(positionals[0])});
     const json = JSON.stringify(storage);
-    if (values.output) writeFileSync(values.output, json);
+    if (values.output) writeOutput(values.output, json);
     else process.stdout.write(json);
     return 0;
   } catch (e) {

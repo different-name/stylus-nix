@@ -8,8 +8,8 @@ let
   userstyles = fetchFromGitHub {
     owner = "catppuccin";
     repo = "userstyles";
-    rev = "b11ebae921abddde23e56603e059199ef06bd1f8";
-    hash = "sha256-55unWTjA0f9B8R5uGMJAp6fcAs/CEOXSaMnZld7+sZs=";
+    rev = "e60d1fc2afd0f8e28598f06f6df9c8458fbbfbe5";
+    hash = "sha256-3FhCJxEhr54lxtXDyuUrroWrOVl0aHGypta1vmxIHxs=";
   };
 in
 runCommand "stylus-build-catppuccin"
@@ -20,10 +20,12 @@ runCommand "stylus-build-catppuccin"
     ];
   }
   ''
+    find ${userstyles}/lib -name '*.less' -printf '%P\n' \
+      | jq -Rn --arg lib "${userstyles}/lib" \
+        '[inputs | {key: "https://userstyles.catppuccin.com/lib/\(.)", value: "\($lib)/\(.)"}] | from_entries' > imports.json
     for f in ${userstyles}/styles/*/catppuccin.user.*; do
       jq -n --arg f "$f" '{name: ($f | split("/")[-2]), source: $f}'
-    done | jq -s --arg lib "${userstyles}/lib/std/v1.less" \
-      '{styles: ., imports: {"https://userstyles.catppuccin.com/lib/std/v1.less": $lib}}' > config.json
+    done | jq -s --slurpfile imports imports.json '{styles: ., imports: $imports[0]}' > config.json
     stylus-build -o storage.json config.json
     total=$(jq '.styles | length' config.json)
     built=$(jq '[keys[] | select(startswith("style-"))] | length' storage.json)

@@ -95,6 +95,7 @@ const failures = {
   'missing import': [{source: 'fixture.user.less'}, '@import of https://lib.example.org/lib.less has no file in imports'],
   'missing metadata': [{source: 'no-version.user.css'}, 'style "no-version": Missing mandatory metadata: version'],
   'less syntax error': [{source: 'broken.user.less'}, 'style "broken": Unrecognised input. Possibly missing something (line'],
+  'import from a parent directory': [{source: 'parent-import.user.less'}, '@import of lib.less must be a full URL\n'],
   'relative import': [{source: 'relative-import.user.less'}, '@import of lib.less must be a full URL\n'],
   'inherited variable name': [{source: 'plain.user.css', variables: {toString: 'x'}}, 'unknown variable "toString"'],
   'value below the minimum': [{source: 'fixture.user.styl', variables: {gap: -2}}, 'variable "gap" must be between 0 and 16'],
@@ -201,6 +202,11 @@ test('accepts patterns that can match', {skip}, () => {
   ];
   const s = build([writeConfig({styles: [{source: fixture('plain.user.css'), exclusions}]})]);
   assert.deepEqual(s['style-1'].exclusions, exclusions);
+});
+
+test('accepts a large multiple of the step', {skip}, () => {
+  const s = build([writeConfig({styles: [{source: fixture('number.user.css'), variables: {count: 1e21}}]})]);
+  assert.equal(s['style-1'].usercssData.vars.count.value, 1e21);
 });
 
 test('fails on a damaged extension', {skip}, () => {

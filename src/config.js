@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {BuildError} from './errors.js';
 
+const configKeys = new Set(['styles', 'imports']);
 const styleKeys = new Set(['name', 'source', 'enabled', 'variables', 'inclusions', 'exclusions', 'overrideSites']);
 
 function styleName(source) {
@@ -45,6 +46,7 @@ export function readConfig(file) {
   const resolve = p => path.resolve(dir, p);
 
   check('config', config && typeof config === 'object' && !Array.isArray(config), 'an object');
+  for (const key of Object.keys(config)) check(key, configKeys.has(key), 'one of the known keys');
   const {styles = [], imports = {}} = config;
   check('styles', Array.isArray(styles), 'a list');
   styles.forEach(checkStyle);

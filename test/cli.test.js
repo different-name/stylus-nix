@@ -105,6 +105,10 @@ for (const [name, [style, expected]] of Object.entries(failures)) {
   });
 }
 
+test('fails on an unknown top-level key', {skip}, () => {
+  assert.equal(failure([writeConfig({style: []})]), 'stylus-build: style must be one of the known keys\n');
+});
+
 test('fails without an extension', () => {
   const result = run([fixture('config.json')], {STYLUS_BUILD_EXTENSION: ''});
   assert.equal(result.status, 2);

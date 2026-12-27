@@ -1,0 +1,10 @@
+/* ==UserStyle==
+@name         Spaced Fixture
+@namespace    stylus-nix
+@version      1.0.0
+==/UserStyle== */
+@-moz-document domain("example.org") {
+  a {
+    color: red;
+  }
+}

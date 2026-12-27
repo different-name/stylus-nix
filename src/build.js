@@ -101,7 +101,7 @@ function createBuilder(extension, imports) {
     const {name} = style;
     let sourceCode;
     try {
-      sourceCode = readFileSync(style.source, 'utf8').replace(/\r\n?/g, '\n');
+      sourceCode = readFileSync(style.source, 'utf8').replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
     } catch (e) {
       fail(name, `cannot read ${style.source}: ${e.code ?? e.message}`);
     }

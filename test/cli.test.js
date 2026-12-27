@@ -119,6 +119,16 @@ test('a missing import does not affect the styles after it', {skip}, () => {
   assert.equal(failure([config]), `stylus-build: style "one": ${message}\nstylus-build: style "two": ${message}\n`);
 });
 
+test('a byte order mark and CRLF line endings do not change a style', {skip}, () => {
+  const source = fixture('plain.user.css');
+  const windows = path.join(mkdtempSync(path.join(tmpdir(), 'stylus-build-')), 'plain.user.css');
+  writeFileSync(windows, `\ufeff${readFileSync(source, 'utf8').replaceAll('\n', '\r\n')}`);
+  assert.deepEqual(
+    build([writeConfig({styles: [{source: windows}]})]),
+    build([writeConfig({styles: [{source}]})]),
+  );
+});
+
 test('reports every style that fails', {skip}, () => {
   const config = writeConfig({
     styles: ['broken.user.less', 'plain.user.css', 'no-version.user.css'].map(f => ({source: fixture(f)})),

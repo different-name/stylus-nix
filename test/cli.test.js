@@ -35,7 +35,7 @@ function failure(args) {
 function writeConfig(config) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stylus-build-'));
   const file = path.join(dir, 'config.json');
-  writeFileSync(file, JSON.stringify(config));
+  writeFileSync(file, JSON.stringify(config).replace('"INFINITY"', '1e999'));
   return file;
 }
 
@@ -94,6 +94,8 @@ const failures = {
   'missing import': [{source: 'fixture.user.less'}, '@import of https://lib.example.org/lib.less has no file in imports'],
   'missing metadata': [{source: 'no-version.user.css'}, 'style "no-version": Missing mandatory metadata: version'],
   'less syntax error': [{source: 'broken.user.less'}, 'style "broken": Unrecognised input. Possibly missing something (line'],
+  'inherited variable name': [{source: 'plain.user.css', variables: {toString: 'x'}}, 'unknown variable "toString"'],
+  'infinite number': [{source: 'number.user.css', variables: {size: 'INFINITY'}}, 'variable "size" must be a number'],
   'missing source': [{source: 'nope.user.css'}, 'style "nope": cannot read'],
   'unknown config key': [{source: 'plain.user.css', variable: {}}, 'styles[0].variable must be one of the known keys'],
 };

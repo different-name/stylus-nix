@@ -1,0 +1,10 @@
+/* ==UserStyle==
+@name         Number Fixture
+@namespace    stylus-nix
+@version      1.0.0
+@var number   size "Size" 8
+==/UserStyle== */
+
+a {
+  width: var(--size);
+}

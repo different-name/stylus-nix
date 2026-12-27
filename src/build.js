@@ -11,12 +11,6 @@ function metaComment(code) {
   return code.match(/\/\*!?\s*==userstyle==[\s\S]*?==\/userstyle==\s*\*\//i)?.[0];
 }
 
-function isMultipleOf(value, step) {
-  const n = Math.abs(value / step);
-  const nInt = Math.round(n);
-  return Math.abs(n - nInt) < Math.pow(10, `${nInt}`.length - 16);
-}
-
 function uuidFrom(text) {
   const h = createHash('sha256').update(text).digest('hex');
   const variant = (parseInt(h[16], 16) & 0x3 | 0x8).toString(16);
@@ -47,15 +41,22 @@ function createBuilder(extension, imports) {
     return e.line != null && e.type ? `${e.message} (line ${e.line}, column ${e.column + 1})` : e.message;
   }
 
-  async function isStylusColor(value) {
-    if (/[\n*]/.test(value)) return false;
-    const meta = `/* ==UserStyle==\n@name c\n@namespace c\n@version 1.0.0\n@var color c "c" ${value}\n==/UserStyle== */`;
+  async function parseDefault(type, text) {
+    const meta = `/* ==UserStyle==\n@name v\n@namespace v\n@version 1.0.0\n@var ${type} v "v" ${text}\n==/UserStyle== */`;
     try {
       const {metadata} = await call('metaParse', meta);
-      return metadata.vars.c.default === value.trim();
+      return metadata.vars.v.default;
     } catch {
-      return false;
+      return undefined;
     }
+  }
+
+  async function isStylusColor(value) {
+    return !/[\n*]/.test(value) && await parseDefault('color', value) === value.trim();
+  }
+
+  async function isMultipleOf(value, step) {
+    return await parseDefault('range', JSON.stringify([value, null, null, step])) === value;
   }
 
   async function stylusValue(name, key, va, value) {
@@ -73,11 +74,11 @@ function createBuilder(extension, imports) {
       }
       case 'number':
       case 'range':
-        if (typeof value !== 'number') return bad('a number');
+        if (!Number.isFinite(value)) return bad('a number');
         if (va.min != null && value < va.min || va.max != null && value > va.max) {
           return bad(`between ${va.min ?? '-inf'} and ${va.max ?? 'inf'}`);
         }
-        if (va.step != null && !isMultipleOf(value, va.step)) return bad(`a multiple of ${va.step}`);
+        if (va.step != null && !await isMultipleOf(value, va.step)) return bad(`a multiple of ${va.step}`);
         return value;
       case 'color':
         return typeof value === 'string' && await isStylusColor(value) ? value.trim() : bad('a color');
@@ -88,12 +89,11 @@ function createBuilder(extension, imports) {
 
   async function applyVariables(name, vars, values) {
     for (const [key, value] of Object.entries(values)) {
-      const va = vars?.[key];
-      if (!va) {
+      if (!Object.hasOwn(vars ?? {}, key)) {
         const known = Object.keys(vars ?? {});
         fail(name, `unknown variable "${key}"${known.length ? `, known: ${known.join(', ')}` : ''}`);
       }
-      va.value = await stylusValue(name, key, va, value);
+      vars[key].value = await stylusValue(name, key, vars[key], value);
     }
   }
 

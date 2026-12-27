@@ -30,6 +30,7 @@ runCommand "stylus-build-catppuccin"
     total=$(jq '.styles | length' config.json)
     built=$(jq '[keys[] | select(startswith("style-"))] | length' storage.json)
     echo "built $built of $total styles"
-    [ "$total" -gt 100 ] && [ "$built" = "$total" ]
+    [ "$total" -gt 100 ]
+    [ "$built" = "$total" ]
     touch $out
   ''

@@ -1,39 +1,34 @@
 {
   description = "Compile usercss styles into a Firefox storage.js for Stylus";
 
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-
-    flake-parts = {
-      url = "github:hercules-ci/flake-parts";
-      inputs.nixpkgs-lib.follows = "nixpkgs";
-    };
-
-    systems.url = "github:nix-systems/default";
-  };
+  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
   outputs =
-    inputs:
-    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-      systems = import inputs.systems;
+    { self, nixpkgs }:
+    let
+      forAllSystems =
+        f:
+        nixpkgs.lib.genAttrs [
+          "aarch64-darwin"
+          "aarch64-linux"
+          "x86_64-linux"
+        ] (system: f nixpkgs.legacyPackages.${system});
+    in
+    {
+      packages = forAllSystems (pkgs: rec {
+        default = stylus-build;
+        stylus-build = pkgs.callPackage ./pkgs/stylus-build.nix { };
+      });
 
-      perSystem = { self', pkgs, ... }: {
-        packages = {
-          default = self'.packages.stylus-build;
-          stylus-build = pkgs.callPackage ./nix/package.nix { };
-        };
+      checks = forAllSystems (pkgs: import ./checks { inherit self pkgs; });
 
-        checks = {
-          inherit (self'.packages) stylus-build;
-          catppuccin = pkgs.callPackage ./nix/catppuccin-check.nix { inherit (self'.packages) stylus-build; };
-        };
-
-        devShells.default = pkgs.mkShell {
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShell {
           packages = [ pkgs.nodejs ];
-          STYLUS_BUILD_EXTENSION = self'.packages.stylus-build.stylus;
+          STYLUS_BUILD_EXTENSION = self.packages.${pkgs.stdenv.hostPlatform.system}.stylus-build.stylus;
         };
+      });
 
-        formatter = pkgs.nixfmt-tree;
-      };
+      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
     };
 }

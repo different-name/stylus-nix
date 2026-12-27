@@ -24,7 +24,7 @@ function uuidFrom(text) {
 }
 
 function createBuilder(extension, imports) {
-  const call = startWorker(extension, imports);
+  let call = startWorker(extension, imports);
   const messages = JSON.parse(extension.read('_locales/en/messages.json'));
 
   function metaErrorMessage(e) {
@@ -120,6 +120,8 @@ function createBuilder(extension, imports) {
     try {
       [sections] = await call('compileUsercss', sourceCode, metadata.preprocessor, metadata.vars, id, true);
     } catch (e) {
+      // a failed less build leaves stylus's compile queue rejected for the next style
+      call = startWorker(extension, imports);
       fail(name, compileErrorMessage(e));
     }
     if (!sections.length) fail(name, 'compiled to no sections');
@@ -148,12 +150,19 @@ export async function build({extension, styles, imports = {}}) {
   const buildStyle = createBuilder(extension, imports);
   const storage = {dbInChromeStorage: true};
   const seen = new Map();
+  const errors = [];
   for (const [i, style] of styles.entries()) {
-    const result = await buildStyle(i + 1, style);
-    const other = seen.get(result._id);
-    if (other) fail(style.name, `has the same @name and @namespace as "${other}"`);
-    seen.set(result._id, style.name);
-    storage[`style-${result.id}`] = result;
+    try {
+      const result = await buildStyle(i + 1, style);
+      const other = seen.get(result._id);
+      if (other) fail(style.name, `has the same @name and @namespace as "${other}"`);
+      seen.set(result._id, style.name);
+      storage[`style-${result.id}`] = result;
+    } catch (e) {
+      if (!(e instanceof BuildError)) throw e;
+      errors.push(e);
+    }
   }
+  if (errors.length) throw new AggregateError(errors);
   return storage;
 }

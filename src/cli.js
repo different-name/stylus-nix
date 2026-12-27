@@ -62,8 +62,9 @@ async function main(argv) {
     else process.stdout.write(json);
     return 0;
   } catch (e) {
-    if (!(e instanceof BuildError)) throw e;
-    console.error(`stylus-build: ${e.message}`);
+    const errors = e instanceof AggregateError ? e.errors : [e];
+    if (!errors.every(err => err instanceof BuildError)) throw e;
+    for (const err of errors) console.error(`stylus-build: ${err.message}`);
     return 1;
   }
 }

@@ -105,6 +105,23 @@ for (const [name, [style, expected]] of Object.entries(failures)) {
   });
 }
 
+test('a missing import does not affect the styles after it', {skip}, () => {
+  const source = fixture('fixture.user.less');
+  const config = writeConfig({styles: [{name: 'one', source}, {name: 'two', source}]});
+  const message = '@import of https://lib.example.org/lib.less has no file in imports';
+  assert.equal(failure([config]), `stylus-build: style "one": ${message}\nstylus-build: style "two": ${message}\n`);
+});
+
+test('reports every style that fails', {skip}, () => {
+  const config = writeConfig({
+    styles: ['broken.user.less', 'plain.user.css', 'no-version.user.css'].map(f => ({source: fixture(f)})),
+  });
+  const lines = failure([config]).trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /^stylus-build: style "broken": /);
+  assert.match(lines[1], /^stylus-build: style "no-version": /);
+});
+
 test('fails on an unknown top-level key', {skip}, () => {
   assert.equal(failure([writeConfig({style: []})]), 'stylus-build: style must be one of the known keys\n');
 });
